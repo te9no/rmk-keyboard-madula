@@ -183,6 +183,10 @@ Dockerでのビルドは[`build-docker.sh`](scripts/build-docker.sh)、GitHub Ac
 
 ## 謝辞
 
+Madula量産分の基板製造と実装は、[PCBWay](https://www.pcbway.com/)に支援していただきました。ありがとうございます。
+
+Thanks to [PCBWay](https://www.pcbway.com/) for supporting the PCB fabrication and assembly for the Madula production batch.
+
 このファームウェアは、[RMK](https://github.com/rmk-rs/rmk)、[Embassy](https://github.com/embassy-rs/embassy)、
 [CornixのZMK実装](https://github.com/te9no/zmk-keyboard-cornix)を基に構築しています。
 IQS9151の初期化設定は[ShiniNetのドライバー](https://github.com/ShiniNet/zmk-driver-iqs9151)とAzoteqの設定資料を、
