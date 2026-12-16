@@ -26,6 +26,24 @@ class BringupConfig(unittest.TestCase):
         self.assertEqual(len(set(mapped)), 64)
         self.assertTrue({tuple(map(int, p)) for p in mapped} <= used | virtual)
 
+    def test_madula_pointing_orientation(self):
+        # Raw sensor vectors for physical right and down, respectively.
+        source = (ROOT / "src" / "central.rs").read_text()
+        flags = dict(re.findall(r'(invert_x|invert_y|swap_xy): cfg!\(feature = "([a-z0-9]+)"\)', source))
+        for sensor, vectors in {
+            "pmw3610": [(0, 1), (1, 0)],
+            "lpps": [(-1, 0), (0, -1)],
+            "iqs9151": [(1, 0), (0, 1)],
+        }.items():
+            with self.subTest(sensor=sensor):
+                for (x, y), expected in zip(vectors, [(1, 0), (0, 1)]):
+                    if flags["invert_x"] == sensor:
+                        x = -x
+                    if flags["invert_y"] == sensor:
+                        y = -y
+                    if flags["swap_xy"] == sensor:
+                        x, y = y, x
+                    self.assertEqual((x, y), expected)
     def test_source_pin_mapping(self):
         left, right = self.cfg["split"]["peripheral"]
         self.assertEqual(left["matrix"]["row_pins"], ["P0_30", "P0_31", "P0_29", "P0_02"])
