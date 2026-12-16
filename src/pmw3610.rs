@@ -70,7 +70,7 @@ pub async fn run(clock: Output<'static>, data: Flex<'static>, cs: Output<'static
             log::warn!("PMW3610 not ready; output disabled, retry in 5s");
             Timer::after_secs(5).await; continue;
         }
-        log::info!("PMW3610 ready; 800 CPI; swap XY + invert XY");
+        log::info!("PMW3610 ready; 800 CPI; raw sensor axes");
         let mut ticks = 0u32;
         let mut sum = [0i32; 2];
         loop {

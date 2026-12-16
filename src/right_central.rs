@@ -17,8 +17,9 @@ mod keyboard_central {
             &keymap,
             rmk::input_device::pointing::PointingProcessorConfig {
                 device_id: 0,
-                invert_x: !cfg!(feature = "iqs9151"),
-                invert_y: !cfg!(feature = "iqs9151"),
+                // PMW3610 mounting swaps axes only. LPPS needs both signs reversed.
+                invert_x: cfg!(feature = "lpps"),
+                invert_y: cfg!(feature = "lpps"),
                 swap_xy: cfg!(feature = "pmw3610"),
             },
         );
