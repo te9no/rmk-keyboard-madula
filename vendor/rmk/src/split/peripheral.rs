@@ -134,6 +134,18 @@ impl<S: SplitWriter + SplitReader> SplitPeripheral<S> {
                                 ))
                                 .await
                                 .ok();
+                            #[cfg(feature = "madula_module")]
+                            self.split_driver
+                                .write(&SplitMessage::MadulaModuleState([
+                                    crate::madula_module::saved(),
+                                    crate::madula_module::active(),
+                                ]))
+                                .await
+                                .ok();
+                        }
+                        #[cfg(feature = "madula_module")]
+                        SplitMessage::MadulaModuleSet(mode) => {
+                            crate::madula_module::save_and_reset(mode);
                         }
                         #[cfg(all(feature = "_ble", feature = "storage"))]
                         SplitMessage::ClearPeer => {

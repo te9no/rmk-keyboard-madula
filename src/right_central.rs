@@ -3,21 +3,24 @@
 use rmk::macros::rmk_central;
 mod radial_controller;
 mod right_central_led;
-#[cfg(feature = "iqs9151")]
+#[cfg(any(feature = "iqs9151", feature = "module-select-remote"))]
 mod iqs9151_tune;
-#[cfg(not(any(feature = "pmw3610", feature = "lpps", feature = "iqs9151")))]
+#[cfg(not(any(feature = "pmw3610", feature = "lpps", feature = "iqs9151", feature = "module-select-remote")))]
 compile_error!("Select a Madula input module");
+#[cfg(all(feature = "module-select-remote", any(feature = "pmw3610", feature = "lpps", feature = "iqs9151")))]
+compile_error!("module-select-remote follows the Madula peripheral's module; do not also pick one");
 #[rmk_central]
 mod keyboard_central {
     #[Override(entry)]
     fn run() {
-        #[cfg(feature = "iqs9151")]
+        #[cfg(any(feature = "iqs9151", feature = "module-select-remote"))]
         crate::iqs9151_tune::send_split();
         let mut pointer = rmk::input_device::pointing::PointingProcessor::new(
             &keymap,
             rmk::input_device::pointing::PointingProcessorConfig {
                 device_id: 0,
                 // PMW3610 mounting swaps axes only. LPPS needs both signs reversed.
+                // With module-select-remote RMK applies the peripheral's module at runtime.
                 invert_x: cfg!(feature = "lpps"),
                 invert_y: cfg!(feature = "lpps"),
                 swap_xy: cfg!(feature = "pmw3610"),

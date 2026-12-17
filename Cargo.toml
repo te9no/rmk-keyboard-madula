@@ -39,6 +39,9 @@ madula-vial = ["rmk/vial", "rmk/host_lock"]
 madula-rynk = ["rmk/rynk"]
 # One Madula UF2 with every module driver; the module is chosen in the ZeroShift settings page.
 module-select = ["madula-rynk", "rmk/madula_module"]
+# Right central: the Madula peripheral picks its driver; the right half relays over Rynk.
+module-select-split = ["rmk/madula_module"]
+module-select-remote = ["madula-rynk", "rmk/madula_module_remote"]
 battery-audit = []
 led-self-test = []
 

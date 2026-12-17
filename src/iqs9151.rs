@@ -1,10 +1,10 @@
 //! IQS9151 pointer, tap and two-finger scroll input.
 //! Init sequence adapted from ShiniNet/zmk-driver-iqs9151 (MIT; see licenses).
 use embassy_nrf::{bind_interrupts, gpio::Input, twim::{self, Twim}};
-#[cfg(not(feature = "module-select"))]
+#[cfg(not(any(feature = "module-select", feature = "module-select-split")))]
 use embassy_nrf::peripherals::TWISPI0;
 // With every driver linked in, LPPS keeps TWISPI0 as SPIM; the trackpad takes TWISPI1.
-#[cfg(feature = "module-select")]
+#[cfg(any(feature = "module-select", feature = "module-select-split"))]
 use embassy_nrf::peripherals::TWISPI1;
 use embassy_time::{with_timeout, Duration, Instant, Timer};
 use rmk::event::{publish_event, publish_event_async, KeyboardEvent, Axis, AxisEvent, AxisValType, PointingEvent};
@@ -12,9 +12,9 @@ use crate::iqs9151_config::*;
 #[path = "iqs9151_gestures.rs"]
 mod gestures;
 
-#[cfg(not(feature = "module-select"))]
+#[cfg(not(any(feature = "module-select", feature = "module-select-split")))]
 bind_interrupts!(pub struct Irqs { TWISPI0 => twim::InterruptHandler<TWISPI0>; });
-#[cfg(feature = "module-select")]
+#[cfg(any(feature = "module-select", feature = "module-select-split"))]
 bind_interrupts!(pub struct Irqs { TWISPI1 => twim::InterruptHandler<TWISPI1>; });
 #[derive(Debug)]
 #[allow(dead_code)] // Payloads are retained for the CDC Debug formatter.
