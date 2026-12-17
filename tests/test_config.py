@@ -31,6 +31,10 @@ class BringupConfig(unittest.TestCase):
         for central in ("central", "right_central"):
             source = (ROOT / "src" / f"{central}.rs").read_text()
             flags = dict(re.findall(r'(invert_x|invert_y|swap_xy): cfg!\(feature = "([a-z0-9]+)"\)', source))
+            # central.rs decides per build or, in the module-select build, per boot.
+            modules = {"TB": "pmw3610", "LPPS": "lpps"}
+            flags.update((k, modules[v]) for k, v in
+                         re.findall(r'(invert_x|invert_y|swap_xy): crate::module_is\((TB|LPPS)\)', source))
             for sensor, vectors in {
                 "pmw3610": [(0, 1), (1, 0)],
                 "lpps": [(-1, 0), (0, -1)],
