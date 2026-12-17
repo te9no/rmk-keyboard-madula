@@ -37,6 +37,8 @@ features = [
 
 [features]
 madula_tune_split = []
+# Madula: pick the input-module driver at boot from a flash record set over Rynk.
+madula_module = ["rynk"]
 _ble = [
     "dep:trouble-host",
     "dep:bt-hci",
