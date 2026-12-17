@@ -79,6 +79,24 @@ impl<'a> RynkService<'a> {
             return Err(RynkError::Locked);
         }
 
+        #[cfg(feature = "madula_module")]
+        match cmd.raw() {
+            crate::madula_module::CMD_GET => return msg.encode_response(&crate::madula_module::state()),
+            crate::madula_module::CMD_SET => {
+                if self.lock_config.write_requires_unlock && !locker.is_unlocked() {
+                    return Err(RynkError::Locked);
+                }
+                let mode: u8 = msg.decode_request()?;
+                // Resets on success, so no reply frame follows.
+                return if crate::madula_module::save_and_reset(mode) {
+                    msg.encode_response(&())
+                } else {
+                    Err(RynkError::Invalid)
+                };
+            }
+            _ => {}
+        }
+
         match cmd {
             Cmd::GetVersion => serve::<command::GetVersion, _>(self, msg).await,
             Cmd::GetCapabilities => serve::<command::GetCapabilities, _>(self, msg).await,

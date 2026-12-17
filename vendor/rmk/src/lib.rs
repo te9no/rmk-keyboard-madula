@@ -107,6 +107,8 @@ pub mod keyboard_macros;
 pub mod keymap;
 pub mod layout_macro;
 pub mod light;
+#[cfg(feature = "madula_module")]
+pub mod madula_module;
 pub mod matrix;
 pub mod processor;
 #[cfg(feature = "split")]

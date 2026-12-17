@@ -37,6 +37,8 @@ iqs9151 = []
 cornix-tp = ["rmk/vial", "rmk/host_lock"]
 madula-vial = ["rmk/vial", "rmk/host_lock"]
 madula-rynk = ["rmk/rynk"]
+# One Madula UF2 with every module driver; the module is chosen in the Madula settings page.
+module-select = ["madula-rynk", "rmk/madula_module"]
 battery-audit = []
 led-self-test = []
 
