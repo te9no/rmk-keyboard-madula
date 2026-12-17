@@ -11,6 +11,11 @@
 //! once, without re-enabling them: the radio may be mid-connection, and the
 //! new module only takes effect after a reset anyway. The host sees the link
 //! drop instead of a reply.
+//!
+//! Right central (`madula_module_remote`): the module sits on the Madula
+//! peripheral. It reports [saved, active] when the split link comes up; the
+//! central serves that over Rynk and relays a save, which the peripheral
+//! applies by resetting itself. The central answers `RELAYED` and stays up.
 
 use core::sync::atomic::{AtomicU8, Ordering};
 
@@ -88,13 +93,86 @@ pub fn active() -> u8 {
     ACTIVE.load(Ordering::Relaxed)
 }
 
-pub fn state() -> ModuleState {
-    ModuleState {
-        saved: saved(),
-        active: active(),
-        supported: (1 << NONE) | (1 << TB) | (1 << LPPS) | (1 << IQS),
+const SUPPORTED: u8 = (1 << NONE) | (1 << TB) | (1 << LPPS) | (1 << IQS);
+
+/// `SetMadulaModule` reply when the save was handed to the Madula peripheral.
+pub const RELAYED: u8 = 1;
+
+pub enum RequestError {
+    /// Not a module id.
+    Invalid,
+    /// Right central: the Madula peripheral is not connected.
+    NotConnected,
+}
+
+/// Module state for `GetMadulaModule`; `None` until the peripheral reports.
+#[cfg(not(feature = "madula_module_remote"))]
+pub fn state() -> Option<ModuleState> {
+    Some(ModuleState { saved: saved(), active: active(), supported: SUPPORTED })
+}
+
+/// Save `mode` here and reset. Returns only for an invalid id.
+#[cfg(not(feature = "madula_module_remote"))]
+pub fn request(mode: u8) -> Result<u8, RequestError> {
+    if save_and_reset(mode) { Ok(0) } else { Err(RequestError::Invalid) }
+}
+
+#[cfg(feature = "madula_module_remote")]
+mod remote {
+    use core::sync::atomic::{AtomicU16, Ordering};
+
+    use embassy_sync::blocking_mutex::raw::CriticalSectionRawMutex;
+    use embassy_sync::signal::Signal;
+
+    use super::*;
+
+    const UNKNOWN: u16 = 0xFFFF;
+    /// Peripheral's `saved << 8 | active`.
+    static REMOTE: AtomicU16 = AtomicU16::new(UNKNOWN);
+    /// Save request for the split driver to send to the Madula peripheral.
+    pub static SET_REQUEST: Signal<CriticalSectionRawMutex, u8> = Signal::new();
+
+    pub fn set_remote(saved: u8, active: u8) {
+        REMOTE.store(u16::from(saved) << 8 | u16::from(active), Ordering::Relaxed);
+    }
+
+    pub fn clear_remote() {
+        REMOTE.store(UNKNOWN, Ordering::Relaxed);
+    }
+
+    fn remote() -> Option<(u8, u8)> {
+        let v = REMOTE.load(Ordering::Relaxed);
+        (v != UNKNOWN).then_some(((v >> 8) as u8, v as u8))
+    }
+
+    pub fn state() -> Option<ModuleState> {
+        remote().map(|(saved, active)| ModuleState { saved, active, supported: SUPPORTED })
+    }
+
+    pub fn request(mode: u8) -> Result<u8, RequestError> {
+        if mode > MAX {
+            return Err(RequestError::Invalid);
+        }
+        let (_, active) = remote().ok_or(RequestError::NotConnected)?;
+        // Shown as saved until the peripheral resets and reports again.
+        set_remote(mode, active);
+        SET_REQUEST.signal(mode);
+        Ok(RELAYED)
+    }
+
+    /// Pointing orientation for the module running on the peripheral:
+    /// (invert_x, invert_y, swap_xy). PMW3610 mounting swaps axes only;
+    /// LPPS reverses both signs.
+    pub fn orientation() -> (bool, bool, bool) {
+        match remote() {
+            Some((_, TB)) => (false, false, true),
+            Some((_, LPPS)) => (true, true, false),
+            _ => (false, false, false),
+        }
     }
 }
+#[cfg(feature = "madula_module_remote")]
+pub use remote::*;
 
 /// Write `mode` and reset. Returns only for an invalid id.
 pub fn save_and_reset(mode: u8) -> bool {

@@ -15,7 +15,7 @@ impl Runnable for RadialController {
                 Action::User(20) if event.keyboard_event.pressed => 180,
                 Action::User(21) if event.keyboard_event.pressed => -180,
                 Action::User(22) => { button = event.keyboard_event.pressed; 0 }
-                #[cfg(any(feature = "iqs9151", feature = "module-select"))]
+                #[cfg(any(feature = "iqs9151", feature = "module-select", feature = "module-select-remote"))]
                 Action::User(id) if event.keyboard_event.pressed => {
                     if let Some(_pulses) = crate::iqs9151_tune::adjust(id) {
                         #[cfg(not(feature = "right-central"))]

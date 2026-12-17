@@ -104,6 +104,12 @@ pub(crate) enum SplitMessage {
     /// Madula IQS tuning snapshot; appended to preserve existing wire IDs.
     #[cfg(feature = "madula_tune_split")]
     MadulaTune([u8; 7]),
+    /// Peripheral → Central: Madula input module [saved, active]; appended after MadulaTune.
+    #[cfg(feature = "madula_module")]
+    MadulaModuleState([u8; 2]),
+    /// Central → Peripheral: save this input module and reset.
+    #[cfg(feature = "madula_module")]
+    MadulaModuleSet(u8),
 }
 
 // -----------------------------------------------------------------------

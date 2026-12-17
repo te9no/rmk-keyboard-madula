@@ -551,13 +551,19 @@ impl<'a> PointingProcessor<'a> {
         // Order: invert → swap → mode invert.
         // Mode-specific invert_x/y operate on the post-swap logical axes,
         // so if swap_xy is enabled, ScrollConfig::invert_y affects the physical X axis.
-        if self.config.invert_x {
+        #[cfg(not(feature = "madula_module_remote"))]
+        let (invert_x, invert_y, swap_xy) = (self.config.invert_x, self.config.invert_y, self.config.swap_xy);
+        // Right central with module selection: the Madula peripheral reports which
+        // module it runs, so the mounting orientation is only known at runtime.
+        #[cfg(feature = "madula_module_remote")]
+        let (invert_x, invert_y, swap_xy) = crate::madula_module::orientation();
+        if invert_x {
             x = -x;
         }
-        if self.config.invert_y {
+        if invert_y {
             y = -y;
         }
-        if self.config.swap_xy {
+        if swap_xy {
             (x, y) = (y, x);
         }
 

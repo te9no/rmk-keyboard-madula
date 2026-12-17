@@ -50,6 +50,20 @@ class BringupConfig(unittest.TestCase):
                             x, y = y, x
                         self.assertEqual((x, y), expected)
 
+    def test_relayed_module_orientation(self):
+        # Right central with module selection applies these flags at runtime.
+        source = (ROOT / "vendor/rmk/src/madula_module.rs").read_text()
+        table = dict(re.findall(r"Some\(\(_, (TB|LPPS)\)\) => \((\w+), (\w+), (\w+)\)", source)
+                     and [(m, tuple(v == "true" for v in f)) for m, *f in
+                          re.findall(r"Some\(\(_, (TB|LPPS)\)\) => \((\w+), (\w+), (\w+)\)", source)])
+        for module, vectors in {"TB": [(0, 1), (1, 0)], "LPPS": [(-1, 0), (0, -1)]}.items():
+            invert_x, invert_y, swap = table[module]
+            for (x, y), expected in zip(vectors, [(1, 0), (0, 1)]):
+                x, y = (-x if invert_x else x), (-y if invert_y else y)
+                if swap:
+                    x, y = y, x
+                self.assertEqual((x, y), expected, module)
+
     def test_source_pin_mapping(self):
         left, right = self.cfg["split"]["peripheral"]
         self.assertEqual(left["matrix"]["row_pins"], ["P0_30", "P0_31", "P0_29", "P0_02"])
