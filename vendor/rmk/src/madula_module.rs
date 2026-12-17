@@ -151,7 +151,7 @@ mod tests {
         assert_eq!(decode([MAGIC, 0xFFFF_FB04]), NONE); // id out of range
     }
 
-    /// The settings page (`docs/module-select/index.html`) reads the reply as
+    /// The ZeroShift settings page (te9no/zmk-feature-zeroshift, studio-web/rynk.mjs) reads the reply as
     /// [Ok tag, saved, active, supported] and sends Set as one raw byte.
     #[test]
     fn wire_layout_matches_the_settings_page() {

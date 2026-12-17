@@ -6,7 +6,7 @@ mod legacy_macros;
 #[path = "../../vendor/rmk/src/madula_module.rs"]
 mod madula_module;
 
-/// The settings page frames GetMadulaModule (seq 5) as these bytes; the
+/// The ZeroShift settings page (studio-web/rynk.test.mjs) frames GetMadulaModule (seq 5) as these bytes; the
 /// firmware deframer must read back the same header.
 #[test]
 fn settings_page_get_frame_is_standard_cobs() {
