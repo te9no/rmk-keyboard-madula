@@ -68,6 +68,27 @@ pub async fn send_hid_report(mut report: Report) {
     }
 }
 
+/// Like `send_hid_report`, but builds the report right before each enqueue
+/// attempt. Pointing reports carry the held mouse buttons; reading them while
+/// waiting for queue space could enqueue a stale press after the keyboard task
+/// already queued the release, leaving the button stuck down on the host.
+pub(crate) async fn send_hid_report_with(mut build: impl FnMut() -> Report) {
+    let Some((transport, ch)) = active_report_channel() else {
+        return;
+    };
+
+    loop {
+        if ch.try_send(build()).is_ok() {
+            return;
+        }
+
+        poll_fn(|cx| ch.poll_ready_to_send(cx)).await;
+        if crate::state::active_transport() != Some(transport) {
+            return;
+        }
+    }
+}
+
 /// Drops the report when the active transport's queue is full or no
 /// transport is selected. Use for producers where back-pressure would block
 /// the matrix scan (e.g. steno chord output).

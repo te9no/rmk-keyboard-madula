@@ -8,7 +8,7 @@ use rmk_macro::{input_device, processor};
 use rmk_types::keycode::HidKeyCode;
 use usbd_hid::descriptor::MouseReport;
 
-use crate::channel::send_hid_report;
+use crate::channel::{send_hid_report, send_hid_report_with};
 use crate::event::{Axis, AxisEvent, AxisValType, PointingEvent, PointingProcessorEvent, PointingSetCpiEvent};
 use crate::hid::{KeyboardReport, Report};
 use crate::keymap::KeyMap;
@@ -625,7 +625,19 @@ impl<'a> PointingProcessor<'a> {
                     _ => unreachable!(),
                 };
 
-                send_hid_report(Report::MouseReport(mouse_report)).await;
+                // Re-read the held buttons at enqueue time (see `send_hid_report_with`).
+                let keymap = self.keymap;
+                let (x, y, wheel, pan) = (mouse_report.x, mouse_report.y, mouse_report.wheel, mouse_report.pan);
+                send_hid_report_with(|| {
+                    Report::MouseReport(MouseReport {
+                        buttons: keymap.mouse_buttons(),
+                        x,
+                        y,
+                        wheel,
+                        pan,
+                    })
+                })
+                .await;
             }
             PointingMode::Caret(caret_config) => {
                 if let Some((keycode, count)) = compute_caret_taps(x, y, &mut self.accumulator, &caret_config) {
