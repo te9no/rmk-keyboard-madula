@@ -6,11 +6,16 @@ use rmk::event::{publish_event, Axis, AxisEvent, AxisValType, PointingEvent};
 #[path = "lpps_motion.rs"]
 mod motion;
 
+#[cfg(madula_multi_host)]
+type SensorSpi = spim::Spim<'static, embassy_nrf::mode::Async>;
+#[cfg(not(madula_multi_host))]
+type SensorSpi = spim::Spim<'static>;
+
 bind_interrupts!(pub struct Irqs {
     TWISPI0 => spim::InterruptHandler<peripherals::TWISPI0>;
 });
 
-async fn registers(spi: &mut spim::Spim<'static>) -> Result<[u8; 4], spim::Error> {
+async fn registers(spi: &mut SensorSpi) -> Result<[u8; 4], spim::Error> {
     let mut result = [0; 4];
     for address in 0..4u8 {
         let mut rx = [0; 2];
@@ -20,7 +25,7 @@ async fn registers(spi: &mut spim::Spim<'static>) -> Result<[u8; 4], spim::Error
     Ok(result)
 }
 
-async fn sample(spi: &mut spim::Spim<'static>, mux: u8) -> Result<i32, spim::Error> {
+async fn sample(spi: &mut SensorSpi, mux: u8) -> Result<i32, spim::Error> {
     spi.write(&[0x40, (mux << 4) | 0x05]).await?;
     spi.write(&[0x08]).await?;
     // 330 SPS single-shot, margin above the nominal 3.03 ms conversion.
@@ -31,7 +36,7 @@ async fn sample(spi: &mut spim::Spim<'static>, mux: u8) -> Result<i32, spim::Err
 }
 
 #[embassy_executor::task]
-pub async fn run(mut spi: spim::Spim<'static>) {
+pub async fn run(mut spi: SensorSpi) {
     // Keep keyboard/USB startup independent of sensor availability.
     Timer::after_secs(3).await;
     loop {

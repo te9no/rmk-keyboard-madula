@@ -12,6 +12,11 @@ use crate::iqs9151_config::*;
 #[path = "iqs9151_gestures.rs"]
 mod gestures;
 
+#[cfg(madula_multi_host)]
+type SensorBus = Twim<'static, embassy_nrf::mode::Async>;
+#[cfg(not(madula_multi_host))]
+type SensorBus = Twim<'static>;
+
 #[cfg(not(any(feature = "module-select", feature = "module-select-split")))]
 bind_interrupts!(pub struct Irqs { TWISPI0 => twim::InterruptHandler<TWISPI0>; });
 #[cfg(any(feature = "module-select", feature = "module-select-split"))]
@@ -19,7 +24,7 @@ bind_interrupts!(pub struct Irqs { TWISPI1 => twim::InterruptHandler<TWISPI1>; }
 #[derive(Debug)]
 #[allow(dead_code)] // Payloads are retained for the CDC Debug formatter.
 enum Error { ReadyTimeout, TransferTimeout, Bus(twim::Error), Product(u16), ResetTimeout, AtiTimeout, Reset }
-struct Sensor { bus: Twim<'static>, ready: Input<'static> }
+struct Sensor { bus: SensorBus, ready: Input<'static> }
 impl Sensor {
     async fn ready(&mut self) -> Result<(), Error> {
         // Default Force Comms Method=0 allows a bounded clock-stretched access
@@ -118,7 +123,7 @@ impl Sensor {
 }
 
 #[embassy_executor::task]
-pub async fn run(bus: Twim<'static>, ready: Input<'static>) {
+pub async fn run(bus: SensorBus, ready: Input<'static>) {
     let mut sensor = Sensor { bus, ready };
     Timer::after_secs(3).await;
     loop {

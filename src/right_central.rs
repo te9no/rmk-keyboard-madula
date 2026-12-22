@@ -24,10 +24,11 @@ mod keyboard_central {
                 invert_x: cfg!(feature = "lpps"),
                 invert_y: cfg!(feature = "lpps"),
                 swap_xy: cfg!(feature = "pmw3610"),
+                ..Default::default()
             },
         );
         let mut dial = crate::radial_controller::RadialController;
-        let mut usb_transport = rmk::usb::UsbTransport::new(driver, rmk_config.device_config);
+        let mut usb_transport = rmk::usb::UsbTransport::new(driver, rmk_config.device_config.clone());
         #[cfg(any(feature = "madula-vial", feature = "madula-rynk"))]
         let mut usb_transport = usb_transport.with_host_service(&host_service);
         let mut ble_transport = rmk::ble::BleTransport::new(

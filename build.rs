@@ -1,5 +1,6 @@
 use std::{env, fs, path::PathBuf};
 fn main() {
+    println!("cargo:rustc-check-cfg=cfg(madula_multi_host)");
     // proc-macros cannot inspect Cargo's activated parent feature graph.
     // Forward names only; the patched macro resolves dependency features from Cargo.toml.
     let active: Vec<_> = ["cornix-tp", "madula-vial", "madula-rynk"]
